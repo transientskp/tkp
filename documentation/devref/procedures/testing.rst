@@ -5,9 +5,9 @@ Testing & Continuous Integration
 
 The ``tests`` directory contains a (reasonably) comprehensive TraP test suite.
 Tests are written following the `Python unittest
-<https://docs.python.org/2/library/unittest.html>`_ conventions. Although they
+<https://docs.python.org/3/library/unittest.html>`_ conventions. Although they
 can be run using just the standard Python library tools, you might find that
-`nose <https://nose.readthedocs.org/en/latest/>`_ provides a more convenient
+`pytest <https://docs.pytest.org/>`_ provides a more convenient
 interface.
 
 Requirements
@@ -70,15 +70,13 @@ fully tested.
 Running the tests
 -----------------
 
-Within the ``tests`` directory, use the ``runtests.py`` script to start the
-test suite using ``nose``::
+Start the test suite using ``pytest``::
 
-  $ cd tests
-  $ python runtests.py -v
+  $ cd tkp
+  $ python -m pytest -v tests
 
-Command line arguments (such as ``-v``, above) are passed onwards to ``nose``;
-you can use them, for example, to select a particular subset of the suite to
-run.
+You can use the command line arguments of ``pytest``, for example, to select a
+particular subset of the suite to run.
 
 Often it is convenient to run the TraP against a work-in-progress version of
 the TraP while continuing to use other libraries and tools installed on the
@@ -87,8 +85,7 @@ the root of the development tree::
 
   $ cd tkp
   $ export PYTHONPATH=$(pwd):${PYTHONPATH}
-  $ cd tests
-  $ python runtests.py -v
+  $ python -m pytest -v tests
 
 Alternatively, you may choose to work with a virtualenv_ and install the
 TraP in 'development mode'::
@@ -101,8 +98,7 @@ TraP in 'development mode'::
 Continuous integration
 ----------------------
 
-There is a Jenkins instance at https://jenkins.transientskp.org/ which builds
-and tests all code committed to the ``master`` branch as well as any incoming
-pull requests. This constitutes the reference system on which tests are
+The tests are run by GitHub Actions for all code that is pushed to the TraP
+repository. This constitutes the reference system on which tests are
 required to pass: a failure here should result in a change being rejected,
 regardless of its successful operation on some other system.

@@ -32,7 +32,9 @@ See the :ref:`relevant section <database_background>` of the documentation for
 much more information about configuring and operating the database as well as
 understanding its contents.
 
-Finally, it is important to note that the pipeline database does *not* contain
-any image pixel data: it stored metadata and derived products only. It is
-possible to store pixel data as part of a pipeline run, but that is a separate
-subsystem: see :ref:`mongodb-intro`.
+Finally, it is important to note that by default the pipeline database does
+*not* contain any image pixel data: it stores metadata and derived products
+only. When processing smaller volumes of data it can be convenient to also store
+a copy of the pixels, for example to view them in Banana. This is configured in
+the :ref:`image_cache section <pipeline_cfg_image_cache>` of the pipeline
+configuration.

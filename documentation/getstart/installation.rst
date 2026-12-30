@@ -7,8 +7,6 @@ Installation
 To install the TraP you must:
 
 #. Install and configure a suitable back-end database;
-#. Optionally, install and configure `MongoDB <http://www.mongodb.org/>`_
-   as a :ref:`pixel store <mongodb-intro>`;
 #. Install the core pipeline dependencies (casacore etc);
 #. Install the TraP itself, via the 'tkp' Python package.
 
@@ -45,14 +43,11 @@ example to trust connections from whichever machine(s) will be used to run the
 TraP. This is done by editing ``pg_hba.conf``, and can be verified by
 connecting with the command line tool ``psql``.
 
-Pixel Store
-===========
-
-Optionally, the pixel contents of all images processed (but not the metadata)
-can be saved to a `MongoDB <http://www.mongodb.org/>`_ database for future
-reference (e.g. via the `Banana <https://github.com/transientskp/banana>`_ web
-interface). This naturally requires that a MongoDB daemon is installed and
-configured to accept requests from TraP clients.
+Optionally, the pixel contents of all images processed can be saved to the same
+database for future reference (e.g. via the `Banana
+<https://github.com/transientskp/banana>`_ web interface). See the
+:ref:`image_cache section <pipeline_cfg_image_cache>` of the pipeline
+configuration.
 
 
 Core Dependencies
@@ -64,7 +59,7 @@ To install the TraP, you will need the following:
 
 * C++ and Fortran compilers (tested with `GCC <http://gcc.gnu.org/>`_)
 * `GNU Make <https://www.gnu.org/software/make/>`_
-* `Python <https://www.python.org/>`_ (2.7.x series, including header files)
+* `Python <https://www.python.org/>`_ (version 3, including header files)
 * `Boost Python <http://www.boost.org/doc/libs/release/libs/python/doc/>`_
 * `WCSLIB <http://www.atnf.csiro.au/people/mcalabre/WCS/>`_
 
@@ -74,14 +69,10 @@ will attempt to download and install these as necessary, but you may
 wish to pre-install system packages for some of the following,
 in order to save time recompiling them from source:
 
-* `NumPy <http://www.numpy.org/>`_ (at least version 1.3.0)
-* `SciPy <http://www.scipy.org/>`_ (at least version 0.7.0)
-* `python-dateutil <http://labix.org/python-dateutil>`_ (at least version 1.4.1)
+* `NumPy <http://www.numpy.org/>`_ (newer than 1.19.5, but older than 2.0)
+* `SciPy <http://www.scipy.org/>`_
+* `python-dateutil <https://dateutil.readthedocs.io/>`_
 * `python-psycopg2 <http://initd.org/psycopg/>`_ (for PostgreSQL)
-
-To work with the :ref:`pixel store <mongodb-intro>` you will also need:
-
-* `PyMongo <http://api.mongodb.org/python/current/>`_
 
 Finally, TraP also requires the 'casacore' library, which is not yet widely
 available as a system package:
@@ -108,7 +99,7 @@ straightforward. You can either install from source::
 
   $ git clone https://github.com/transientskp/tkp.git
   $ cd tkp
-  $ pip install -e ".[pixelstore]"
+  $ pip install -e .
 
 Following installation, including setting up and configuring the database,
 follow the :ref:`test procedure <testing>` to ensure that everything is

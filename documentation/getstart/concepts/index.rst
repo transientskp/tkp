@@ -9,4 +9,3 @@ operation.
    :maxdepth: 2
 
    database
-   mongodb

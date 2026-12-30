@@ -94,7 +94,7 @@ This section configures the image caching functionality.
 
 
 ``copy_images``
-   Boolean. If ``True``, image pixel data will be stored to a MongoDB database.
+   Boolean. If ``True``, image pixel data will be stored in the database.
 
 
 .. _pipeline_cfg_parallelise:

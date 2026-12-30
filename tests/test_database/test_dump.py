@@ -20,9 +20,11 @@ class TestDump(unittest.TestCase):
             dumpfile.seek(0)
             self.assertEqual(dumpfile.readline().strip(), b"--")
             self.assertEqual(dumpfile.readline().strip(), b"-- PostgreSQL database dump")
-            # And end with "-- PostgreSQL database dump complete\n--\n\n"
-            dumpfile.seek(-41, os.SEEK_END)
-            self.assertEqual(dumpfile.read().strip(), b"-- PostgreSQL database dump complete\n--")
+            # And end with "-- PostgreSQL database dump complete\n--\n\n",
+            # newer versions of pg_dump add a line with "\\unrestrict" to that
+            dumpfile.seek(-300, os.SEEK_END)
+            self.assertIn(b"-- PostgreSQL database dump complete\n--",
+                          dumpfile.read())
 
 
     def test_database_dump_unknown(self):

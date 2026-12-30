@@ -15,7 +15,7 @@ def execute_store_varmetric(dataset_id, session=None):
     """
     if not session:
         database = Database()
-        session = database.Session()
+        session = database.session
 
     dataset = Dataset(id=dataset_id)
     delete_ = del_duplicate_varmetric(session=session, dataset=dataset)

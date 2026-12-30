@@ -1,6 +1,29 @@
 # Changelog
 -----------
 
+## Unreleased
+
+### More robust runs
+
+* All results of a timestep are now stored in one transaction. If something goes
+  wrong halfway, nothing of that timestep ends up in the database (#361).
+* If the connection to the database is lost, TraP waits until it is back and
+  processes the timestep again. It gives up after about 20 minutes (#364).
+* A run that was stopped can be resumed, by setting `dataset_id` to the dataset
+  of that run. Images that are already in the dataset are skipped (#376).
+* TraP no longer hangs if a worker process crashes. The timestep fails, and the
+  run continues with new worker processes (#532).
+* Images that can't be opened are reported and skipped (#374).
+* `trap-manage.py run` now returns an error status if one or more timesteps
+  failed.
+* There is a clear error message for a `dataset_id` that doesn't exist (#363).
+* The log shows why an image is rejected (#517).
+
+### Changes in results
+
+* A source that has exactly the same flux in two images no longer leads to a
+  database error.
+
 ##5.0
 
 ### Update to job_params.cfg

@@ -42,6 +42,10 @@ class TestPersistence(unittest.TestCase):
         dataset_id = tkp.steps.persistence.create_dataset(-1, "test")
         tkp.steps.persistence.create_dataset(dataset_id, "test")
 
+    def test_missing_dataset(self):
+        with self.assertRaisesRegex(ValueError, "999999999 does not exist"):
+            tkp.steps.persistence.create_dataset(999999999, "test")
+
     def test_extract_metadatas(self):
         tkp.steps.persistence.extract_metadatas(self.accessors,
                                                 rms_est_sigma=4,

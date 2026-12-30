@@ -52,6 +52,6 @@ def reject_image(image_id, reason, comment):
     """
     Adds a rejection for an image to the database
     """
-    session = Database().Session()
+    session = Database().session
     tkp.db.quality.reject(image_id, reason, comment,session)
     session.commit()

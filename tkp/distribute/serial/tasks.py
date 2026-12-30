@@ -2,6 +2,7 @@
 import logging
 import tkp.steps
 from tkp.steps.misc import ImageMetadataForSort
+from tkp.steps.persistence import BadImage
 from tkp.steps.forced_fitting import perform_forced_fits
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,9 @@ def get_metadata_for_ordering(images):
     logger.debug("Retrieving ordering metadata from accessors")
     l = []
     for a in tkp.steps.persistence.get_accessors(images):
+        if isinstance(a, BadImage):
+            l.append(a)
+            continue
         l.append(ImageMetadataForSort(url=a.url, timestamp=a.taustart_ts,
                                       frequency=a.freq_eff))
     return l

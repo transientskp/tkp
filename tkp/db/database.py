@@ -1,8 +1,11 @@
 
 import logging
-import numpy
+import time
+from contextlib import contextmanager
 
+import numpy
 from sqlalchemy import create_engine
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -44,6 +47,20 @@ def sanitize_db_inputs(params):
     return cleaned
 
 
+def is_connection_lost(error):
+    """
+    Check if an exception means that the connection to the database is gone, in
+    contrast to for example an invalid query.
+
+    args:
+        error (Exception): the exception to check
+
+    returns:
+        bool: True if the connection to the database was lost
+    """
+    return isinstance(error, DBAPIError) and error.connection_invalidated
+
+
 class Database(object):
     """
     An object representing a database connection.
@@ -53,6 +70,7 @@ class Database(object):
     transaction = None
     cursor = None
     session = None
+    _atomic = False
 
     # this makes this class a singleton
     _instance = None
@@ -148,13 +166,77 @@ class Database(object):
         """
         close the connection if open
         """
-        if self.session:
-            self.session.close()
+        try:
+            if self.session:
+                self.session.close()
 
-        if self._connection:
-            self._connection.close()
+            if self._connection:
+                self._connection.close()
+        except SQLAlchemyError as e:
+            # happens when the connection was already lost
+            logger.debug("Error while closing the connection: %s", e)
 
         self._connection = None
+
+    @contextmanager
+    def atomic(self):
+        """
+        Store everything that happens in this context, or nothing at all.
+
+        All queries inside the context use one transaction. It is committed at
+        the end of the context, and rolled back if there is an exception.
+        Commits inside the context, for example of ``session``, have no effect.
+        """
+        connection = self.connection
+        outside_session = self.session
+        # commit what is left from earlier queries
+        outside_session.commit()
+        transaction = connection.begin()
+        self.session = self.Session(bind=connection)
+        self._atomic = True
+        try:
+            yield
+            self.session.commit()
+            transaction.commit()
+        except BaseException:
+            try:
+                self.session.close()
+                transaction.rollback()
+            except SQLAlchemyError as e:
+                logger.debug("Error while rolling back: %s", e)
+            raise
+        finally:
+            self.session.close()
+            self.session = outside_session
+            self.transaction = None
+            self._atomic = False
+
+    def wait_for_connection(self, delays):
+        """
+        Drop the current connection and try to connect again.
+
+        args:
+            delays (iterable): the seconds to wait before each attempt
+
+        raises:
+            sqlalchemy.exc.OperationalError: if the last attempt fails too
+        """
+        self.close()
+        delays = list(delays)
+        for attempt, delay in enumerate(delays, 1):
+            logger.warning("Trying to connect to the database again in %s "
+                           "seconds (attempt %s of %s)", delay, attempt,
+                           len(delays))
+            time.sleep(delay)
+            try:
+                self.connect()
+            except DBAPIError as e:
+                logger.error("Can't connect to the database: %s", e.orig)
+                self._connection = None
+                if attempt == len(delays):
+                    raise
+            else:
+                return
 
     def vacuum(self, table):
         """
@@ -169,6 +251,11 @@ class Database(object):
         """
 
         if self.engine != "postgresql":
+            return
+
+        if self._atomic:
+            # VACUUM can't run inside a transaction, but ANALYZE can.
+            self.connection.execute("ANALYZE %s" % table)
             return
 
         from psycopg2.extensions import (ISOLATION_LEVEL_AUTOCOMMIT,

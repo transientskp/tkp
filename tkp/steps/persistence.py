@@ -5,16 +5,22 @@ to the database
 import os
 import logging
 import pickle
+from collections import namedtuple
 from tempfile import NamedTemporaryFile
 from astropy.io.fits import open as fits_open
 from casacore.images import image as casacore_image
 
 import sourcefinder.accessors
 from tkp.db.database import Database
+from tkp.db.generic import columns_from_table
 from tkp.db.orm import DataSet, Image
 from tkp.quality.rms import rms_with_clipped_subregion
 
 logger = logging.getLogger(__name__)
+
+
+# returned instead of an accessor if an image can't be opened
+BadImage = namedtuple('BadImage', ['image', 'error'])
 
 
 def create_dataset(dataset_id, description):
@@ -22,6 +28,8 @@ def create_dataset(dataset_id, description):
     Note: Should only be used in a master recipe
     Returns:
       the database ID of this dataset
+    Raises:
+      ValueError: if a specific dataset is requested that doesn't exist
     """
     database = Database()
     if dataset_id == -1:
@@ -29,6 +37,12 @@ def create_dataset(dataset_id, description):
         logger.info("created dataset %s (%s)" % (dataset.id,
                                                   dataset.description))
     else:
+        if not columns_from_table('dataset', keywords=['id'],
+                                  where={'id': dataset_id}):
+            msg = ("dataset %s does not exist, use dataset_id = -1 to create "
+                   "a new dataset" % dataset_id)
+            logger.error(msg)
+            raise ValueError(msg)
         dataset = DataSet(id=dataset_id, database=database)
         logger.info("using dataset %s (%s)" % (dataset.id,
                                                 dataset.description))
@@ -95,15 +109,25 @@ def store_images_in_db(images_metadata, extraction_radius_pix, dataset_id, bandw
 
 
 def get_accessors(images):
+    """
+    Open images.
+
+    args:
+        images (list): things that sourcefinder.accessors.open can handle, like
+                       paths or fits objects
+
+    returns:
+        list: for each image an accessor, or a BadImage if it can't be opened
+    """
     results = []
     for image in images:
         try:
-            accessor = sourcefinder.accessors.open(image)
-        except TypeError as e:
-            logger.error("Can't open image %s: %s" % (image, e))
-            raise
-        else:
-            results.append(accessor)
+            results.append(sourcefinder.accessors.open(image))
+        except Exception as e:
+            # We can't know which exceptions a damaged file leads to. The error
+            # is not logged here, since this may run in a worker process.
+            name = image if isinstance(image, str) else 'from stream'
+            results.append(BadImage(name, "%s: %s" % (type(e).__name__, e)))
     return results
 
 

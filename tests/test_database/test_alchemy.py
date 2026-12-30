@@ -64,6 +64,14 @@ class TestApi(unittest.TestCase):
         r = self.session.query(q).all()[0]
         self.assertEqual(r.max_flux, 0.01)
 
+    def test_equal_flux(self):
+        """A source with the same flux in all images"""
+        self.session.query(tkp.db.model.Extractedsource).update(
+            {'f_int': 0.01})
+        q = tkp.db.alchemy.varmetric.calculate_varmetric(self.session,
+                                                         self.dataset1)
+        self.assertEqual(len(q.all()), 2)  # one for each runningcatalog
+
     def test_newsrc_trigger(self):
         q = tkp.db.alchemy.varmetric._newsrc_trigger(self.session, self.dataset1)
         self.session.query(q).all()

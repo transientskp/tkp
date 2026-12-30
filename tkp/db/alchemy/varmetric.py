@@ -69,7 +69,8 @@ def _last_assoc_per_band(session, dataset):
 
 def _last_ts_fmax(session, dataset):
     """
-    Select peak flux per runcat at last timestep (over all bands)
+    Select the association with the peak flux per runcat at the last timestep
+    (over all bands). If there is more than one, the oldest is used.
 
     args:
         session: SQLalchemy session objects
@@ -82,12 +83,14 @@ def _last_ts_fmax(session, dataset):
 
     subquery = _last_assoc_per_band(session, dataset)
     return session.query(a.runcat_id.label('runcat_id'),
-                         func.max(e.f_int).label('max_flux')
+                         a.id.label('assoc_id'),
+                         e.f_int.label('max_flux')
                          ). \
         select_from(subquery). \
         join(a, a.id == subquery.c.assoc_id). \
         join(e, a.xtrsrc_id == e.id). \
-        group_by(a.runcat_id). \
+        distinct(a.runcat_id). \
+        order_by(a.runcat_id, e.f_int.desc(), a.id). \
         subquery(name='last_ts_fmax')
 
 
@@ -157,10 +160,8 @@ def _combined(session, dataset):
         func.median(agg_ex.f_int).label('lightcurve_median')
     ). \
         select_from(last_ts_fmax_query). \
-        join(match_assoc, match_assoc.runcat_id == last_ts_fmax_query.c.runcat_id). \
-        join(match_ex,
-             (match_assoc.xtrsrc_id == match_ex.id) &
-             (match_ex.f_int == last_ts_fmax_query.c.max_flux)). \
+        join(match_assoc, match_assoc.id == last_ts_fmax_query.c.assoc_id). \
+        join(match_ex, match_assoc.xtrsrc_id == match_ex.id). \
         join(runcat, runcat.id == last_ts_fmax_query.c.runcat_id). \
         join(match_img, match_ex.image_id == match_img.id). \
         outerjoin(newsrc_trigger_query, newsrc_trigger_query.c.rc_id == runcat.id). \

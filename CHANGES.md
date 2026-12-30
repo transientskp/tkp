@@ -1,6 +1,13 @@
 # Changelog
 -----------
 
+## Unreleased
+
+### Changes in results
+
+* If a source splits in one frequency band, the average fluxes in the other
+  bands are kept. Before, they started again from zero (#411).
+
 ##5.0
 
 ### Update to job_params.cfg

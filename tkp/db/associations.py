@@ -996,6 +996,56 @@ INSERT INTO runningcatalog_flux
 """
     tkp.db.execute(query, commit=True)
 
+    # The image has only one band, but the old runcat can have fluxes in other
+    # bands too. Those belong to all of the new runcats.
+    query = """\
+INSERT INTO runningcatalog_flux
+  (runcat
+  ,band
+  ,stokes
+  ,f_datapoints
+  ,avg_f_peak
+  ,avg_f_peak_sq
+  ,avg_f_peak_weight
+  ,avg_weighted_f_peak
+  ,avg_weighted_f_peak_sq
+  ,avg_f_int
+  ,avg_f_int_sq
+  ,avg_f_int_weight
+  ,avg_weighted_f_int
+  ,avg_weighted_f_int_sq
+  )
+  SELECT r.id
+        ,rf.band
+        ,rf.stokes
+        ,rf.f_datapoints
+        ,rf.avg_f_peak
+        ,rf.avg_f_peak_sq
+        ,rf.avg_f_peak_weight
+        ,rf.avg_weighted_f_peak
+        ,rf.avg_weighted_f_peak_sq
+        ,rf.avg_f_int
+        ,rf.avg_f_int_sq
+        ,rf.avg_f_int_weight
+        ,rf.avg_weighted_f_int
+        ,rf.avg_weighted_f_int_sq
+    FROM (SELECT runcat
+            FROM temprunningcatalog
+           WHERE inactive = FALSE
+          GROUP BY runcat
+          HAVING COUNT(*) > 1
+         ) one_to_many
+        ,temprunningcatalog tmprc
+        ,runningcatalog r
+        ,runningcatalog_flux rf
+   WHERE tmprc.runcat = one_to_many.runcat
+     AND tmprc.inactive = FALSE
+     AND r.xtrsrc = tmprc.xtrsrc
+     AND rf.runcat = tmprc.runcat
+     AND (rf.band <> tmprc.band OR rf.stokes <> tmprc.stokes)
+"""
+    tkp.db.execute(query, commit=True)
+
 
 def _insert_1_to_many_basepoint_assocxtrsource():
     """Insert 'base points' for one-to-many associations
